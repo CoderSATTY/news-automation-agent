@@ -18,6 +18,7 @@ ready 25–100 seconds after the upload, and costs about $0.01–0.05 of Modal c
 - [The digest](#the-digest)
 - [Backend architecture](#backend-architecture)
 - [Processing pipeline](#processing-pipeline)
+- [Optional n8n front end](#optional-n8n-front-end)
 - [Setup](#setup)
 - [Settings](#settings)
 - [Speed and cost](#speed-and-cost)
@@ -145,6 +146,35 @@ flowchart TD
 
 The renderer then bolds the key figures and the model's key phrases (at most four per sentence), and never a bare
 place name.
+
+## Optional n8n front end
+
+The main link above does not use n8n: the web app handles uploads itself, which is faster and has a progress bar.
+n8n is deployed alongside it as a **second, optional front end** for anyone who prefers an n8n form or wants to
+extend the flow in n8n (for example, add an email step). It lives at
+`https://<workspace>--news-digest.modal.run/form/news-digest` and calls the same job API. Its container starts
+only when someone opens the form, and the workflow is re-imported from `n8n/workflows/news-digest.json` on every
+start, so the deployed workflow always matches the repository.
+
+```mermaid
+flowchart LR
+    T["Upload form<br/>(Form Trigger)<br/>PDFs · extra articles"] --> C["Create job<br/>POST /api/jobs"]
+    C --> S["One item per PDF<br/>(Code)"]
+    S --> P{"Has a PDF?"}
+    P -- yes --> U["Upload PDF<br/>POST /api/jobs/{id}/files"]
+    P -- no --> M
+    U --> M["Back to one item<br/>(Code)"]
+    M --> G["Start job<br/>POST /api/jobs/{id}/start"]
+    G --> R["Go to status page<br/>(Form ending: redirect)"]
+```
+
+| The n8n form | The workflow in the n8n editor |
+|---|---|
+| ![n8n form](docs/screenshots/6-n8n-form.png) | ![n8n workflow](docs/screenshots/7-n8n-workflow.png) |
+
+After the form is sent, n8n redirects to the same status page shown above. To open the editor, sign in at
+`https://<workspace>--news-digest.modal.run` with `N8N_OWNER_EMAIL` / `N8N_OWNER_PASSWORD` from your `.env`
+(`deploy.sh` generates them if empty).
 
 ## Setup
 
