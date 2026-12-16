@@ -1,0 +1,15 @@
+.env
+samples/
+__pycache__/
+*.pyc
+.venv/
+out/
+test/
+.env.*
+!.env.example
+*.pdf
+*.log
+.playwright-mcp/
+node_modules/
+.DS_Store
+.modal/

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title|safe }} — {{ date_label }}</title>
+<style>
+  @font-face { font-family: "Brief Serif"; src: url("{{ fonts }}/SourceSerif4-Regular.ttf"); font-weight: 400; font-style: normal; }
+  @font-face { font-family: "Brief Serif"; src: url("{{ fonts }}/SourceSerif4-It.ttf"); font-weight: 400; font-style: italic; }
+  @font-face { font-family: "Brief Serif"; src: url("{{ fonts }}/SourceSerif4-Semibold.ttf"); font-weight: 600; font-style: normal; }
+  @font-face { font-family: "Brief Serif"; src: url("{{ fonts }}/SourceSerif4-SemiboldIt.ttf"); font-weight: 600; font-style: italic; }
+  @font-face { font-family: "Brief Serif"; src: url("{{ fonts }}/SourceSerif4-Bold.ttf"); font-weight: 700; font-style: normal; }
+  @font-face { font-family: "Brief Sans"; src: url("{{ fonts }}/SourceSans3-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Brief Sans"; src: url("{{ fonts }}/SourceSans3-Semibold.ttf"); font-weight: 600; }
+  @font-face { font-family: "Brief Sans"; src: url("{{ fonts }}/SourceSans3-Bold.ttf"); font-weight: 700; }
+
+  :root { --ink: #1a1a1a; --muted: #5f5f5f; --faint: #8a8a8a; --rule: #c9c4ba; --accent: #1f3352; }
+
+  @page {
+    size: A4;
+    margin: 20mm 19mm 18mm 19mm;
+    @top-left   { content: string(part); font: 600 7.6pt "Brief Sans"; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a8a; }
+    @top-right  { content: "{{ date_label }}"; font: 7.6pt "Brief Sans"; color: #8a8a8a; }
+    @bottom-center { content: counter(page); font: 8pt "Brief Serif"; color: #5f5f5f; }
+  }
+  @page :first { @top-left { content: none; } @top-right { content: none; } }
+
+  html { font: 10pt/1.5 "Brief Serif", Georgia, serif; color: var(--ink); hyphens: auto; }
+  body { margin: 0; }
+  strong { font-weight: 700; }
+  p { margin: 0; }
+
+  /* masthead */
+  .kicker { font: 600 8pt "Brief Sans"; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); text-align: center; }
+  h1 { font: 600 25pt/1.1 "Brief Serif"; text-align: center; margin: 2mm 0 3mm; letter-spacing: -0.01em; }
+  .dateline { border-top: 1.6pt solid var(--ink); border-bottom: 0.5pt solid var(--ink); padding: 1.6mm 0 1.4mm;
+              margin-top: 0.8mm; display: flex; justify-content: space-between;
+              font: 8.4pt "Brief Sans"; color: var(--muted); }
+  .dateline .d { color: var(--ink); font-weight: 600; }
+
+  /* front matter */
+  .front { display: flex; gap: 7mm; margin: 6mm 0 2mm; }
+  .front .brief { flex: 1.7; }
+  .front .contents { flex: 1; border-left: 0.5pt solid var(--rule); padding-left: 5mm; }
+  .label { font: 600 7.8pt "Brief Sans"; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
+           margin-bottom: 2mm; }
+  .brief ol { margin: 0; padding: 0; list-style: none; }
+  .brief li { margin: 0 0 2mm; padding-left: 7mm; text-indent: -7mm; line-height: 1.38; }
+  .brief .ref { font: 600 7.6pt "Brief Sans"; color: var(--faint); display: inline-block; width: 7mm; text-indent: 0; }
+  .contents table { border-collapse: collapse; width: 100%; font-size: 9.2pt; }
+  .contents td { padding: 0.9mm 0; border-bottom: 0.4pt dotted var(--rule); vertical-align: top; }
+  .contents td.c { text-align: right; color: var(--muted); font: 8.6pt "Brief Sans"; padding-left: 2mm; }
+  .note { font: italic 8.4pt/1.45 "Brief Serif"; color: var(--muted); margin-top: 3mm; }
+
+  /* parts and sections */
+  .part { break-before: page; }
+  .part.first { break-before: auto; margin-top: 9mm; }
+  h1, h3, .brief li, .also li, .ptitle { hyphens: manual; }
+  .ptitle { string-set: part content(); font: 600 19pt/1.15 "Brief Serif"; margin: 0; padding-bottom: 1.4mm;
+            border-bottom: 1.2pt solid var(--ink); }
+  .pdesc { font: italic 9pt "Brief Serif"; color: var(--muted); margin-top: 1.4mm; }
+  .sec { margin-top: 6mm; }
+  .sec > h2 { font: 700 8.6pt "Brief Sans"; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent);
+              margin: 0 0 3.5mm; padding-bottom: 1mm; border-bottom: 0.5pt solid var(--rule); break-after: avoid; }
+
+  /* stories */
+  .story { margin: 0 0 5.2mm; break-inside: avoid-page; }
+  .story h3 { font: 600 12pt/1.28 "Brief Serif"; margin: 0 0 0.8mm; break-after: avoid; }
+  .story h3 .n { font: 600 8.4pt "Brief Sans"; color: var(--faint); margin-right: 2mm; vertical-align: 1pt; }
+  .story .src { font: 8pt/1.4 "Brief Sans"; color: var(--muted); margin-bottom: 1.6mm; }
+  .story .src span + span::before { content: "  ·  "; color: var(--rule); white-space: pre; }
+  .story ul { margin: 0; padding: 0; list-style: none; }
+  .story li { position: relative; padding-left: 4.2mm; margin: 0 0 1.1mm; text-align: justify; }
+  .story li::before { content: "■"; position: absolute; left: 0.2mm; top: 0.1mm; font-size: 4.6pt; color: var(--accent); line-height: 2.9; }
+  .story .why { margin: 1.8mm 0 0; padding: 1.3mm 0 0 4.2mm; border-top: 0.4pt solid #e4e0d8; font-style: italic; color: #2c2c2c; }
+  .story .why b, .story .places b { font: 600 7.2pt "Brief Sans"; font-style: normal; letter-spacing: 0.14em;
+                                    text-transform: uppercase; color: var(--accent); margin-right: 1.6mm; }
+  .story .places { padding-left: 4.2mm; margin-top: 0.8mm; font: 8.4pt "Brief Sans"; color: var(--muted); }
+
+  /* also in the news */
+  .also { margin-top: 9mm; }
+  .also ul { columns: 2; column-gap: 7mm; margin: 0; padding: 0; list-style: none; font-size: 8.9pt; line-height: 1.38; }
+  .also li { break-inside: avoid; margin-bottom: 1.8mm; }
+  .also li .s { display: block; font: 7.6pt "Brief Sans"; color: var(--faint); }
+  .foot { margin-top: 8mm; padding-top: 1.6mm; border-top: 0.5pt solid var(--rule); font: 7.6pt/1.45 "Brief Sans"; color: var(--faint); }
+</style>
+</head>
+<body>
+  <div class="kicker">{{ kicker }}</div>
+  <h1>{{ title|safe }}</h1>
+  <div class="dateline"><span class="d">{{ date_label }}</span><span>{{ sources_line }}</span></div>
+
+  <div class="front">
+    <div class="brief">
+      <div class="label">The day in brief</div>
+      <ol>
+        {% for st in top %}<li><span class="ref">{{ st.n }}</span>{{ st.title|plain }}</li>{% endfor %}
+      </ol>
+    </div>
+    <div class="contents">
+      <div class="label">In this briefing</div>
+      <table>
+        {% for p in parts %}<tr><td>{{ p.title }}</td><td class="c">{{ p.count }}</td></tr>{% endfor %}
+        {% if also %}<tr><td>Also in the news</td><td class="c">{{ also|length }}</td></tr>{% endif %}
+      </table>
+      <div class="note">Each story appears once, under the paper that gave it most prominence. Page numbers are the
+        printed pages of every paper that carried it.</div>
+    </div>
+  </div>
+
+  {% for p in parts %}
+  <div class="part{{ ' first' if loop.first else '' }}">
+    <h2 class="ptitle">{{ p.title }}</h2>
+    {% if p.desc %}<div class="pdesc">{{ p.desc }}</div>{% endif %}
+    {% for s in p.sections %}{% if s.stories %}
+    <div class="sec">
+      <h2>{{ s.title }}</h2>
+      {% for it in s.stories %}
+      <div class="story">
+        <h3><span class="n">{{ it.n }}</span>{{ it.title|plain }}</h3>
+        <div class="src">{% for c in it.cites %}<span>{{ c.label }}</span>{% endfor %}</div>
+        <ul>{% for pt in it.points %}<li>{{ pt|rich }}</li>{% endfor %}</ul>
+        {% if it.why_it_matters %}<p class="why"><b>Why it matters</b>{{ it.why_it_matters|rich }}</p>{% endif %}
+        {% if it.places %}<p class="places"><b>Places</b>{{ it.places|join(", ") }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}{% endfor %}
+  </div>
+  {% endfor %}
+
+  {% if also %}
+  <div class="also">
+    <div class="sec"><h2>Also in the news</h2></div>
+    <ul>{% for a in also %}<li>{{ a.headline }}<span class="s">{{ a.source }}</span></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="foot">{{ footnote }}</div>
+</body>
+</html>
