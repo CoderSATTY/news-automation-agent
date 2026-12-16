@@ -147,11 +147,14 @@ font:600 16px system-ui;cursor:pointer;text-decoration:none}button:disabled{opac
 .bar{height:8px;background:#eee;border-radius:6px;overflow:hidden;margin:14px 0}.bar div{height:100%;background:#1f4e79;
 transition:width .4s}.err{color:#a32}.ok{color:#2f6b3a;font-weight:600}
 iframe{width:100%;height:80vh;border:1px solid #ddd;border-radius:8px;margin-top:16px}
-.wide{max-width:960px}
+body.wide{max-width:none;margin:0;padding:16px 20px 0;height:100vh;display:flex;flex-direction:column}
+.wide .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}.wide .top h1{margin:0}
+.wide .top p{margin:0}.wide .top .btns{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.wide iframe{flex:1;min-height:0;height:auto;margin:14px 0 16px}
 """
 
 UPLOAD_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Daily News Digest</title><style>%CSS%</style></head><body>
+<title>Daily News Digest</title><link rel="icon" href="data:,"><style>%CSS%</style></head><body>
 <h1>Daily News Digest</h1><p class="sub">Upload today's newspaper PDFs. You'll get a short PDF of the key policy,
 governance and economy news.</p>
 <form id="f" class="card">
@@ -294,7 +297,7 @@ def api():
                "md": ("text/markdown; charset=utf-8", "attachment")}
 
     @web.get("/jobs/{job_id}/digest.{ext}")
-    async def download(job_id: str, ext: str):
+    async def download(job_id: str, ext: str, download: int = 0):
         if ext not in FORMATS:
             raise HTTPException(404, "Unknown format.")
         j = get_job(job_id)
@@ -306,6 +309,8 @@ def api():
         if not p.exists():
             raise HTTPException(404, "This file is no longer available.")
         mime, disp = FORMATS[ext]
+        if download:
+            disp = "attachment"          # the download buttons: always a file, never the browser's PDF viewer
         return FileResponse(p, media_type=mime, filename=f"news-digest-{j.get('date') or 'today'}.{ext}",
                             content_disposition_type=disp)
 
@@ -324,14 +329,16 @@ def api():
         pct = {"rendering": 97}.get(stage, pct)
         wide = ""
         if st == "done":
-            wide = " class=\"wide\""
-            body = (f'<p class="ok">Your digest is ready.</p>'
-                    f'<p><a class="btn" href="/jobs/{job_id}/digest.pdf" download>Download PDF</a> '
-                    f'<a class="btn" href="/jobs/{job_id}/digest.docx">Word</a> '
-                    f'<a class="btn" href="/jobs/{job_id}/digest.md">Markdown</a> '
-                    f'<a class="btn btn2" href="/">Make another</a></p>'
-                    f'<iframe src="/jobs/{job_id}/digest.pdf"></iframe>')
-            refresh = ""
+            name = f"news-digest-{j.get('date') or 'today'}"
+            dl = lambda ext, text: (f'<a class="btn" href="/jobs/{job_id}/digest.{ext}?download=1" '
+                                    f'download="{name}.{ext}">{text}</a>')
+            date = htmlmod.escape(j.get("date") or "")
+            return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily News Digest</title><link rel="icon" href="data:,"><style>{PAGE_CSS}</style></head><body class="wide">
+<div class="top"><h1>Daily News Digest</h1><p class="sub" style="margin:0">{date}</p><p class="ok">Your digest is ready.</p>
+<div class="btns">{dl("pdf", "Download PDF")}{dl("docx", "Word")}{dl("md", "Markdown")}
+<a class="btn btn2" href="/">Make another</a></div></div>
+<iframe src="/jobs/{job_id}/digest.pdf#view=FitH" title="Digest"></iframe></body></html>"""
         elif st == "error":
             body = ('<p class="err">Sorry, the digest could not be made this time.</p>'
                     '<p><a class="btn" href="/">Try again</a></p>')
@@ -341,7 +348,7 @@ def api():
                     '<p class="hint">This page updates by itself. You can close it and open this link again later.</p>')
             refresh = '<meta http-equiv="refresh" content="5">'
         return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-{refresh}<title>Daily News Digest</title><style>{PAGE_CSS}</style></head><body{wide}>
+{refresh}<title>Daily News Digest</title><link rel="icon" href="data:,"><style>{PAGE_CSS}</style></head><body{wide}>
 <h1>Daily News Digest</h1><p class="sub">{htmlmod.escape(j.get("date") or "")}</p>{body}</body></html>"""
 
     return web
